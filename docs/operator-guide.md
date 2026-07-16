@@ -359,8 +359,12 @@ you need exact details later, use `lcm_grep`, `lcm_describe`, `lcm_expand`, or
 **How do I know whether my settings are working?**
 
 After a normal message has initialized the session, check `lcm_status` for the
-effective context length, threshold tokens, prompt pressure, compression count,
-raw rows, and summary nodes. Run `lcm_doctor` when behavior looks surprising.
+effective context length, threshold tokens, prompt pressure, compaction counts,
+raw rows, and summary nodes. `compression_count` is process-local to the current
+session and resets on a session reset. `total_compactions` is persisted for the
+current conversation and continues across session rollovers, so it remains the
+durable counter when a new session starts. Run `lcm_doctor` when behavior looks
+surprising.
 
 ### Session pattern syntax
 

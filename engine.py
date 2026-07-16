@@ -3172,6 +3172,7 @@ class LCMEngine(CompactionMixin, ResetStateMixin, ReconcileMixin, AuxiliarySessi
         status = super().get_status()
         status.update({
             "compression_count": self.compression_count,
+            "total_compactions": 0,
             "last_prompt_tokens": self.last_prompt_tokens,
             "last_completion_tokens": self.last_completion_tokens,
             "last_total_tokens": self.last_total_tokens,
@@ -3280,6 +3281,9 @@ class LCMEngine(CompactionMixin, ResetStateMixin, ReconcileMixin, AuxiliarySessi
             except Exception:
                 telemetry = None
             if telemetry:
+                status["total_compactions"] = int(
+                    telemetry.get("total_compactions", 0) or 0
+                )
                 status["compaction_telemetry"] = {
                     "cache_state": telemetry.get("cache_state", "unknown"),
                     "consecutive_cold_observations": telemetry.get(

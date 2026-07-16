@@ -73,6 +73,8 @@ def test_lcm_status_default_reports_current_session(engine):
     assert "last_cache_write_tokens: 0" in result
     assert "last_compression_status: idle" in result
     assert "last_compression_noop_reason: (none)" in result
+    assert "compression_count: 0" in result
+    assert "total_compactions: 0" in result
     assert "model: gpt-test" in result
     assert "provider: openai-codex" in result
     assert "context_length: 200000" in result
@@ -93,12 +95,31 @@ def test_lcm_status_json_reports_runtime_context_indicators(engine):
     assert status["context_length_source"] == "update_model"
     assert status["context_threshold"] == engine._config.context_threshold
     assert status["threshold_tokens"] == int(200000 * engine._config.context_threshold)
+    assert status["compression_count"] == 0
+    assert status["total_compactions"] == 0
     assert payload["model"] == "gpt-test"
     assert payload["provider"] == "openai-codex"
     assert payload["context_length"] == 200000
     assert payload["context_length_source"] == "update_model"
     assert payload["context_threshold"] == engine._config.context_threshold
     assert payload["threshold_tokens"] == int(200000 * engine._config.context_threshold)
+    assert payload["compression_count"] == 0
+    assert payload["total_compactions"] == 0
+
+
+def test_lcm_status_renders_session_and_conversation_compaction_counts(engine):
+    engine._conversation_id = "status-conversation"
+    engine.compression_count = 3
+    engine.update_from_response({"prompt_tokens": 400})
+    engine._reset_session_counters()
+
+    text = handle_lcm_command("status", engine)
+    payload = json.loads(lcm_tools.lcm_status({}, engine=engine))
+
+    assert "compression_count: 0" in text
+    assert "total_compactions: 3" in text
+    assert payload["compression_count"] == 0
+    assert payload["total_compactions"] == 3
 
 
 def test_lcm_status_uses_dag_aggregates_without_loading_all_nodes(engine, monkeypatch):

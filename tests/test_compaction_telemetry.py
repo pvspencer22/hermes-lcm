@@ -54,6 +54,13 @@ def test_records_per_turn_snapshot(engine):
     assert t["activity_band"] == "low"
 
 
+def test_status_reports_zero_total_compactions_for_fresh_conversation(engine):
+    status = engine.get_status()
+
+    assert status["compression_count"] == 0
+    assert status["total_compactions"] == 0
+
+
 def test_turns_since_increments_and_peak_is_max(engine):
     engine.update_from_response(_hot_usage(prompt=1000))
     engine.update_from_response(_hot_usage(prompt=600))
@@ -96,6 +103,46 @@ def test_resets_on_compaction(engine):
     assert t["last_leaf_compaction_at"] is not None
     assert t["last_compaction_duration_ms"] == 12.5
     assert t["peak_prompt_tokens_since_leaf_compaction"] == 400  # reset to current
+
+
+def test_total_compactions_survives_session_rollover_and_engine_rebind(tmp_path):
+    config = LCMConfig(database_path=str(tmp_path / "rollover.db"))
+    first = LCMEngine(config=config, hermes_home=str(tmp_path / "hermes_home"))
+    first.on_session_start(
+        "session-1",
+        platform="cli",
+        conversation_id="conv-rollover",
+        context_length=200000,
+    )
+    first.compression_count = 2
+    first.update_from_response(_hot_usage(prompt=400))
+
+    first.rollover_session(
+        "session-1",
+        "session-2",
+        platform="cli",
+        context_length=200000,
+    )
+    rolled_over = first.get_status()
+
+    assert rolled_over["compression_count"] == 0
+    assert rolled_over["total_compactions"] == 2
+    first.shutdown()
+
+    rebound = LCMEngine(config=config, hermes_home=str(tmp_path / "hermes_home"))
+    try:
+        rebound.on_session_start(
+            "session-2",
+            platform="cli",
+            conversation_id="conv-rollover",
+            context_length=200000,
+        )
+        status = rebound.get_status()
+
+        assert status["compression_count"] == 0
+        assert status["total_compactions"] == 2
+    finally:
+        rebound.shutdown()
 
 
 def test_no_conversation_records_nothing(engine):

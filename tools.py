@@ -2314,7 +2314,7 @@ def lcm_inspect(args: Dict[str, Any], **kwargs) -> str:
 
 
 def lcm_status(args: Dict[str, Any], **kwargs) -> str:
-    """Quick health overview of the LCM engine for the current session."""
+    """Quick health overview of the current session and durable conversation."""
     engine = _require_engine(kwargs)
     if engine is None:
         return json.dumps({"error": "LCM engine not initialized"})
@@ -2361,6 +2361,7 @@ def lcm_status(args: Dict[str, Any], **kwargs) -> str:
     return json.dumps({
         "session_id": session_id,
         "compression_count": engine.compression_count,
+        "total_compactions": full_status.get("total_compactions", 0),
         "last_compression_status": full_status.get("last_compression_status", "idle"),
         "last_compression_noop_reason": full_status.get("last_compression_noop_reason", ""),
         "model": full_status.get("model", ""),
